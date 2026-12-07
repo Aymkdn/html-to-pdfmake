@@ -1,6 +1,6 @@
 {
   "name": "html-to-pdfmake",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "Convert HTML code to PDFMake",
   "main": "index.js",
   "types": "index.d.ts",
