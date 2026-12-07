@@ -3,6 +3,7 @@
   "version": "2.6.1",
   "description": "Convert HTML code to PDFMake",
   "main": "index.js",
+  "types": "index.d.ts",
   "scripts": {
     "pretest": "eslint index.js",
     "test": "node test/unit.js",
