@@ -358,7 +358,7 @@ function htmlToPdfMake(htmlText, options) {
                 var header = ret.table.body[0];
                 if (Array.isArray(header)) {
                   // determine the number of columns
-                  var columnsCount = header.length;
+                  var columnsCount = Math.max.apply(null, ret.table.body.map(function(row) { return row.length }));
                   // determine the number of rows
                   var rowsCount = ret.table.body.length;
 
@@ -369,7 +369,7 @@ function htmlToPdfMake(htmlText, options) {
                       if (Array.isArray(row)) {
                         var cell = row[columnInd];
                         // do we have a rowSpan?
-                        if (cell.rowSpan>1) {
+                        if (cell && cell.rowSpan > 1) {
                           var len = cell.rowSpan;
                           var cs, colspan = (cell.colSpan ? cell.colSpan : 1);
                           for (var j=1; j<=len-1; j++) {
@@ -383,6 +383,7 @@ function htmlToPdfMake(htmlText, options) {
                           }
                           // increase rowInd to skip processed rows
                           rowInd += (len-1);
+                          columnsCount = Math.max.apply(null, ret.table.body.map(function (row) { return row.length }));
                         }
                       }
                     }
@@ -395,6 +396,14 @@ function htmlToPdfMake(htmlText, options) {
             delete ret.text;
             // apply all the inhirent classes and styles from the parents, or for the current element
             ret = this.applyStyle({ret:ret, parents:parents.concat([element])});
+
+            // pad every row to the widest one, like a browser does
+            if (ret.table.body.length) {
+              var maxColumns = Math.max.apply(null, ret.table.body.map(function (row) { return row.length }));
+              ret.table.body.forEach(function (row) {
+                while (row.length < maxColumns) row.push({ text: '' });
+              });
+            }
 
             // if option tableAutoSize, then we try to apply the correct width/height on the table
             if (this.tableAutoSize) {

@@ -464,6 +464,43 @@ test("unit tests", function(t) {
     t.finish();
   })
 
+  t.test("table (with incorrect colspan)", function(t) {
+    var html = `<table>
+      <tr><td colspan="2">Kind regards</td></tr>
+      <tr><td rowspan="2">LOGO</td><td>John Doe</td><td>Sales</td></tr>
+      <tr><td>+42 123 456 78</td><td>john@example.com</td></tr>
+    </table>`;
+    var ret = htmlToPdfMake(html, {window:window});
+    var expected = [{
+      nodeName: "TABLE",
+      marginBottom: 5,
+      style: ["html-table"],
+      table: {
+        body: [
+          [
+            {text: "Kind regards", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"], colSpan: 2},
+            {text: ""},
+            {text: ""}
+          ],
+          [
+            {text: "LOGO", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"], rowSpan: 2},
+            {text: "John Doe", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"]},
+            {text: "Sales", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"]}
+          ],
+          [
+            {text: ""},
+            {text: "+42 123 456 78", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"]},
+            {text: "john@example.com", nodeName: "TD", style: ["html-td", "html-tr", "html-tbody", "html-table"]}
+          ]
+        ]
+      }
+    }];
+    if (debug) console.log(JSON.stringify(ret));
+    t.check(JSON.stringify(ret) === JSON.stringify(expected), "table output matches expected result");
+
+    t.finish();
+  })
+
   t.test("table (rowspan/colspan) with thead tbody", function(t) {
     var html = `<table>
       <thead>
