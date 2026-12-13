@@ -18,6 +18,7 @@
  *   @param  {Boolean} [collapseMargins=false] TRUE to collapse the vertical margins between sibling blocks like CSS does (the gap becomes max(bottom, top) instead of bottom + top)
  *   @param  {Boolean} [showHidden=false] TRUE if the 'display:none' elements should be displayed
  *   @param  {Boolean} [removeTagClasses=false] TRUE if we don't want to have 'html-TAG' added as a class for each node
+ *   @param  {String} [lineHeightMode="css"] The mode for handling line height ('css' or 'fontHeight')
  *   @param  {Array} [ignoreStyles=[]] An array of style property to ignore
  *   @param  {Function} [customTag] It permits to handle non-regular HTML tag
  *   @param  {Object} [window] The `window` object (required for NodeJS server side use)
@@ -49,6 +50,7 @@ function htmlToPdfMake(htmlText, options) {
   this.collapseMargins = (options && typeof options.collapseMargins === "boolean" ? options.collapseMargins : false);
   this.showHidden = (options && typeof options.showHidden === "boolean" ? options.showHidden : false);
   this.removeTagClasses = (options && typeof options.removeTagClasses === "boolean" ? options.removeTagClasses : false);
+  this.lineHeightMode = (options && options.lineHeightMode ? options.lineHeightMode : "css");
   this.ignoreStyles = (options && Array.isArray(options.ignoreStyles) ? options.ignoreStyles : []);
 
   // A random string to be used in the image references
@@ -872,6 +874,47 @@ function htmlToPdfMake(htmlText, options) {
     }
   }
 
+  // Resolve the element and root font sizes in points to convert CSS line-height lengths to ratios.
+  this.getFontSizesInPt = function(element) {
+    var converter = this;
+    var ancestors = [];
+    for (var current = element; current && current.nodeType === 1; current = current.parentElement) {
+      ancestors.unshift(current);
+    }
+
+    var fontSize = 12;
+    var rootFontSize = fontSize;
+    var keywords = {
+      'xx-small':7.2, 'x-small':9, small:10.7, medium:12,
+      large:14.4, 'x-large':18, 'xx-large':24, 'xxx-large':36
+    };
+
+    ancestors.forEach(function(node, index) {
+      var defaultStyle = converter.defaultStyles[node.nodeName.toLowerCase()];
+      if (defaultStyle && typeof defaultStyle.fontSize === 'number') fontSize = defaultStyle.fontSize;
+
+      (node.getAttribute('style') || '').split(';').forEach(function(declaration) {
+        var match = declaration.match(/^\s*font-size\s*:\s*(.*?)\s*$/i);
+        if (!match) return;
+        var value = match[1];
+        var relative = value.match(/^(-?(?:\d+\.?\d*|\.\d+))(em|rem|%)$/i);
+        if (relative) {
+          var amount = Number(relative[1]);
+          var unit = relative[2].toLowerCase();
+          fontSize = unit === 'rem' ? amount * rootFontSize : amount * fontSize / (unit === '%' ? 100 : 1);
+        } else if (Object.prototype.hasOwnProperty.call(keywords, value.toLowerCase())) {
+          fontSize = keywords[value.toLowerCase()];
+        } else {
+          var converted = converter.convertToUnit(value);
+          if (converted !== false) fontSize = converted;
+        }
+      });
+      if (index === 0) rootFontSize = fontSize;
+    });
+
+    return {element:fontSize, root:rootFontSize};
+  }
+
   /**
    * Transform a CSS expression (e.g. 'margin:10px') in the PDFMake version
    *
@@ -938,13 +981,29 @@ function htmlToPdfMake(htmlText, options) {
               break;
             }
             case "line-height": {
-              // change % unit
-              if (typeof value === "string" && value.slice(-1) === '%') {
+              var isPercentage = typeof value === "string" && value.slice(-1) === '%';
+              var isUnitless = /^-?(?:\d+\.?\d*|\.\d+)$/.test(value);
+              if (isPercentage) {
                 value = value.slice(0,-1) / 100;
+              } else if (isUnitless) {
+                value = Number(value);
+              } else if (_this.lineHeightMode === 'css') {
+                var emMatch = value.match(/^(-?(?:\d+\.?\d*|\.\d+))em$/);
+                var remMatch = value.match(/^(-?(?:\d+\.?\d*|\.\d+))rem$/);
+                var fontSizes = _this.getFontSizesInPt(element);
+                if (emMatch) {
+                  value = Number(emMatch[1]);
+                } else if (remMatch) {
+                  value = Number(remMatch[1]) * fontSizes.root / fontSizes.element;
+                } else {
+                  value = _this.convertToUnit(value);
+                  if (value !== false) value = value / fontSizes.element;
+                }
               } else {
-                value = _this.convertToUnit(value);
+                throw new Error('The line-height value "' + value + '" uses a unit. Only unitless numbers and percentages are supported in fontHeight mode.');
               }
               ret.push({key:"lineHeight", value:value});
+              ret.push({key:"lineHeightMode", value:_this.lineHeightMode});
               break;
             }
             case "text-align": {

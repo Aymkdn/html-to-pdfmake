@@ -1,12 +1,11 @@
-var pdfMake = require("pdfmake/build/pdfmake");
-var pdfFonts = require("pdfmake/build/vfs_fonts");
-pdfMake.vfs = pdfFonts;
-var fs = require("fs");
+const pdfmake = require("pdfmake");
+const Roboto = require('pdfmake/fonts/Roboto');
+pdfmake.addFonts(Roboto);
+
 var jsdom = require("jsdom");
 var { JSDOM } = jsdom;
 var { window } = new JSDOM("");
 var htmlToPdfMake = require("./index.js");
-//var util = require("util");
 
 var html = htmlToPdfMake(`
   Simple text
@@ -167,7 +166,7 @@ var html = htmlToPdfMake(`
     </tr>
   </table>
 
-  <p>Table autosized based on style "height" and "width" using "tableAutoSize:true" option:</p>
+  <p class="pdf-pagebreak-before">Table autosized based on style "height" and "width" using "tableAutoSize:true" option:</p>
   <table>
     <tr style="height:100px">
       <td style="width:250px">height:100px / width:250px</td>
@@ -222,8 +221,8 @@ var html = htmlToPdfMake(`
   <div>And support for <font color="blue" size="3">FONT</font> tag.</div>
 `, {window:window, tableAutoSize:true});
 
-// var html = htmlToPdfMake(``, {window:window});
-// console.log(JSON.stringify(html))
+//var html = htmlToPdfMake(``, {window:window});
+//console.log(JSON.stringify(html))
 
 var docDefinition = {
   content: [
@@ -265,20 +264,23 @@ var docDefinition = {
   }
 };
 
-var pdfDocGenerator = pdfMake.createPdf(docDefinition, {
-  // see https://pdfmake.github.io/docs/0.1/document-definition-object/tables/
-  exampleLayout: {
-    hLineColor: function (rowIndex, node, colIndex) {
-      if (rowIndex === node.table.body.length) return 'blue';
-      return rowIndex <= 1 ? 'red' : '#dddddd';
-    },
-    vLineColor: function (colIndex, node, rowIndex) {
-      if (rowIndex === 0) return 'red';
-      return rowIndex > 0 && (colIndex === 0 || colIndex === node.table.body[0].length) ? 'blue' : 'black';
+try {
+  const tableLayouts = {
+    // see https://pdfmake.github.io/docs/0.3/document-definition-object/tables/
+    exampleLayout: {
+      hLineColor: function (rowIndex, node, colIndex) {
+        if (rowIndex === node.table.body.length) return 'blue';
+        return rowIndex <= 1 ? 'red' : '#dddddd';
+      },
+      vLineColor: function (colIndex, node, rowIndex) {
+        if (rowIndex === 0) return 'red';
+        return rowIndex > 0 && (colIndex === 0 || colIndex === node.table.body[0].length) ? 'blue' : 'black';
+      }
     }
   }
-});
-pdfDocGenerator.getBuffer(function(buffer) {
-  fs.writeFileSync('example.pdf', buffer);
+  pdfmake.addTableLayouts(tableLayouts);
+  pdfmake.createPdf(docDefinition, ).write('example.pdf');
   console.log('--> example.pdf')
-});
+} catch (e) {
+  console.log(e);
+}

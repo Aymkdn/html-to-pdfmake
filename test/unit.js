@@ -1336,7 +1336,26 @@ test("unit tests", function(t) {
     t.check(Array.isArray(ret) && ret.length===1, "return is OK");
     ret = ret[0];
     t.check(ret.lineHeight == 1.07, "% OK");
+    t.check(ret.lineHeightMode === "css", "CSS line-height mode is set");
     t.check(ret.fontSize == 14.4, "constant OK");
+
+    var fontHeightValues = htmlToPdfMake(
+      '<div style="font-size:20px;line-height:50%">percent</div>' +
+      '<div style="font-size:20px;line-height:1.5">number</div>',
+      {window:window, lineHeightMode:'fontHeight'}
+    );
+    t.check(fontHeightValues[0].lineHeight === 0.5, "fontHeight percentage line-height converted to a ratio");
+    t.check(fontHeightValues[1].lineHeight === 1.5, "fontHeight unitless line-height remains unchanged");
+    t.check(fontHeightValues[0].lineHeightMode === 'fontHeight', "fontHeight mode is preserved");
+    var cssUnitLineHeight = htmlToPdfMake('<div style="font-size:2.5rem;line-height:3rem">rem</div>', {window:window});
+    t.check(cssUnitLineHeight[0].lineHeight === 1.2, "CSS rem line-height converted to a font-size ratio");
+    var fontHeightUnitError = false;
+    try {
+      htmlToPdfMake('<div style="line-height:3rem">text</div>', {window:window, lineHeightMode:'fontHeight'});
+    } catch (e) {
+      fontHeightUnitError = e.message.indexOf('Only unitless numbers and percentages are supported in fontHeight mode') > -1;
+    }
+    t.check(fontHeightUnitError, "fontHeight line-height units are rejected with a clear error");
     t.check(ret.width == 82.5, "px OK");
     t.check(ret.height == 50, "pt OK");
     t.check(ret.marginLeft == 72, "in OK");

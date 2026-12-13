@@ -63,18 +63,16 @@ npm install html-to-pdfmake jsdom
 ```
 
 ```javascript
-const pdfMake = require('pdfmake/build/pdfmake');
-const pdfFonts = require('pdfmake/build/vfs_fonts');
+// ATTENTION: the below lines may vary depending on your version of PDFMake
+// please, check https://github.com/bpampuch/pdfmake to know how to initialize this library
+// -> pdfmake 0.3
+const pdfmake = require('pdfmake');
+const Roboto = require('pdfmake/fonts/Roboto');
+pdfmake.addFonts(Roboto);
 const htmlToPdfmake = require('html-to-pdfmake');
 // if you need to run it in a terminal console using "node", then you need the below two lines:
 // const jsdom = require('jsdom');
 // const { JSDOM } = jsdom;
-
-// ATTENTION: the below line may vary depending on your version of PDFMake
-// please, check https://github.com/bpampuch/pdfmake to know how to initialize this library
-pdfMake.vfs = pdfFonts;
-
-// if you need to run it in a terminal console using "node", then you need to initiate the "window" object with the below line:
 // const { window } = new JSDOM('');
 
 // Convert HTML to PDFMake format
@@ -89,10 +87,8 @@ const converted = htmlToPdfmake(html, { window });
 const docDefinition = { content: converted };
 
 // Generate PDF
-pdfMake.createPdf(docDefinition).getBuffer((buffer) => {
-  // when running the command in a terminal console using "node", then we can save the file using the 'fs' native package
-  require('fs').writeFileSync('output.pdf', buffer);
-});
+// see https://pdfmake.github.io/docs/0.3/getting-started/client-side/methods/
+pdfmake.createPdf(docDefinition).download();
 ```
 
 ## Supported HTML Elements
@@ -129,7 +125,7 @@ The library handles these CSS properties:
 | `text-decoration` | Support for `underline`, `line-through` |
 | `text-indent` | Basic support |
 | `white-space` | Support for `nowrap`, `pre`, `break-spaces` |
-| `line-height` | Basic support |
+| `line-height` | Supports unitless values, percentages, and lengths (`px`, `pt`, `em`, `rem`, `cm`, `in`), converted to the font-size ratio expected by pdfmake |
 | `list-style-type` | Good support |
 
 ## Configuration Options
@@ -167,6 +163,7 @@ const options = {
   removeTagClasses: false,  // Keep HTML tag classes
   window: window,  // Required for Node.js usage
   ignoreStyles: [],  // Style properties to ignore
+  lineHeightMode: "css", // see https://github.com/bpampuch/pdfmake/issues/845#issuecomment-7212862861 – min. PDFMake v0.3.16
   fontSizes: [10, 14, 16, 18, 20, 24, 28], // Font sizes for legacy <font> tag
   customTag: function(params) { /* Custom tag handler */ }
 };
