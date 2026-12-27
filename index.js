@@ -20,6 +20,7 @@
  *   @param  {Boolean} [removeTagClasses=false] TRUE if we don't want to have 'html-TAG' added as a class for each node
  *   @param  {Array} [ignoreStyles=[]] An array of style property to ignore
  *   @param  {Function} [customTag] It permits to handle non-regular HTML tag
+ *   @param  {Boolean} [allowFileKeys=false] TRUE to accept the keys `attachment` and `linkToFile` in `data-pdfmake` (they make PDFMake read a file: only for trusted HTML)
  *   @param  {Object} [window] The `window` object (required for NodeJS server side use)
  * @return {Object} it returns a PdfMake object
  *
@@ -50,6 +51,8 @@ function htmlToPdfMake(htmlText, options) {
   this.showHidden = (options && typeof options.showHidden === "boolean" ? options.showHidden : false);
   this.removeTagClasses = (options && typeof options.removeTagClasses === "boolean" ? options.removeTagClasses : false);
   this.ignoreStyles = (options && Array.isArray(options.ignoreStyles) ? options.ignoreStyles : []);
+
+  this.allowFileKeys = (options && options.allowFileKeys === true);
 
   // A random string to be used in the image references
   var imagesByReferenceSuffix = (Math.random().toString(36).slice(2,8));
@@ -513,10 +516,8 @@ function htmlToPdfMake(htmlText, options) {
 
             // check if we have some data-pdfmake to apply
             if (element.dataset && element.dataset.pdfmake) {
-              // handle when people will use simple quotes, e.g. <table data-pdfmake="{'layout':'noBorders'}">
-              dataset = element.dataset.pdfmake.replace(/'/g,'"');
               try {
-                dataset = JSON.parse(dataset);
+                dataset = _this.parseDataset(element.dataset.pdfmake);
                 for (key in dataset) {
                   if (key === "layout") {
                     ret.layout = dataset[key];
@@ -568,9 +569,8 @@ function htmlToPdfMake(htmlText, options) {
             };
             // we can override the default HR style with "data-pdfmake"
             if (element.dataset && element.dataset.pdfmake) {
-              dataset = element.dataset.pdfmake.replace(/'/g, '"');
               try {
-                dataset = JSON.parse(dataset);
+                dataset = _this.parseDataset(element.dataset.pdfmake);
                 for (key in dataset) {
                   styleHR[key] = dataset[key];
                 }
@@ -731,10 +731,8 @@ function htmlToPdfMake(htmlText, options) {
         
         // check if we have some data-pdfmake to apply
         if (['HR','TABLE'].indexOf(nodeName) === -1 && element.dataset && element.dataset.pdfmake) {
-          // handle when people will use simple quotes
-          dataset = element.dataset.pdfmake.replace(/'/g, '"');
           try {
-            dataset = JSON.parse(dataset);
+            dataset = _this.parseDataset(element.dataset.pdfmake);
             for (key in dataset) {
               ret[key] = dataset[key];
             }
@@ -746,6 +744,20 @@ function htmlToPdfMake(htmlText, options) {
         return ret;
       }
     }
+  }
+
+  /**
+   * Parse the JSON of a `data-pdfmake` attribute.
+   * `attachment` and `linkToFile` make PDFMake embed a file of the server in the PDF,
+   * so they are removed, at any depth, unless the option `allowFileKeys` is used.
+   */
+  this.parseDataset = function(json) {
+    var allowFileKeys = this.allowFileKeys;
+    // handle when people will use simple quotes, e.g. <table data-pdfmake="{'layout':'noBorders'}">
+    return JSON.parse(json.replace(/'/g, '"'), function(key, value) {
+      if (!allowFileKeys && (key === 'attachment' || key === 'linkToFile')) return undefined;
+      return value;
+    });
   }
 
   this.searchForStack = function(ret) {
