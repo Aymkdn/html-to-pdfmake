@@ -64,6 +64,8 @@ declare namespace htmlToPdfmake {
     replaceText?: ((text: string, parents: HTMLElement[]) => string) | undefined;
     /** Handle non-regular HTML tags or change how a tag is converted; must return the node. */
     customTag?: ((params: CustomTagParams) => Node) | undefined;
+    /** Keep `attachment` and `linkToFile` of `data-pdfmake`. Only for trusted HTML. Default: false */
+    allowFileKeys?: boolean | undefined;
   }
 
   /** The result when `imagesByReference` is `true`. */
