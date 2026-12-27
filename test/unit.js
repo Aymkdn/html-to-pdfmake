@@ -1432,6 +1432,23 @@ test("unit tests", function(t) {
     t.finish();
   });
 
+  t.test("data-pdfmake cannot name files", function (t) {
+    var conv = function (html, options) {
+      return JSON.stringify(htmlToPdfMake(html, Object.assign({ window: window }, options)));
+    };
+    var att = '{"stack":[{"attachment":{"src":"/x/marker.txt"}},{"text":"kept"}]}';
+    ["p", "span", "div", "h1"].forEach(function (name) {
+      var ret = conv("<" + name + " data-pdfmake='" + att + "'>a</" + name + ">");
+      t.check(ret.indexOf("marker.txt") === -1 && ret.indexOf("kept") > -1, name + ": attachment removed, rest kept");
+    });
+    var link = '{"linkToFile":{"src":"/x/marker.txt"}}';
+    t.check(conv("<img src='data:,' data-pdfmake='" + link + "'>").indexOf("marker.txt") === -1, "img: linkToFile removed");
+    var body = '{"body":[[' + att + ']]}';
+    t.check(conv("<table data-pdfmake='" + body + "'><tr><td>q</td></tr></table>").indexOf("marker.txt") === -1, "table: removed");
+    t.check(conv("<hr data-pdfmake='" + att + "'>").indexOf("marker.txt") === -1, "hr: removed");
+    t.check(conv("<p data-pdfmake='" + att + "'>a</p>", { allowFileKeys: true }).indexOf("marker.txt") > -1, "allowFileKeys keeps it");
+    t.finish();
+  });
   
   t.finish();
 })

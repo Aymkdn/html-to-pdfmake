@@ -351,6 +351,8 @@ Apply PDFMake-specific properties using the `data-pdfmake` attribute:
 <hr data-pdfmake='{"color": "red", "thickness": 2}'>
 ```
 
+The keys `attachment` and `linkToFile` make PDFMake read a file and put it into the PDF, so they are removed from `data-pdfmake`. If you write all of the HTML yourself, you can keep them with the option `allowFileKeys: true`. On a server, also restrict what PDFMake may read with [`setLocalAccessPolicy`](https://github.com/bpampuch/pdfmake).
+
 ### Page Breaks
 
 Control page breaks using CSS classes and PDFMake's [`pageBreakBefore`](https://pdfmake.github.io/docs/document-definition-object/page/):
