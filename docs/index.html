@@ -103,7 +103,7 @@
     </div>
   </div>
 
-  <div style="text-align:center;font-size:18px;margin-top:10px"><button type="button" onclick="convert()" class="button">Generate PDF</button></div>
+  <div style="text-align:center;font-size:18px;margin-top:10px"><button type="button" id="generate-pdf" class="button">Generate PDF</button></div>
 
   <div style="display:flex;height:40vh;margin-top:1em">
     <div style="flex:1;display:flex;flex-direction:column;">
@@ -115,7 +115,7 @@
       <div style="overflow:auto;padding:10px;background-color:#EEEEEE"><canvas id="pdf"></canvas></div>
     </div>
   </div>
-  <script src="browser-3.0.1.js"></script>
+  <script src="browser-3.0.2.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfmake@latest/build/pdfmake.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfmake@latest/build/vfs_fonts.js"></script>
   <script type="module">
@@ -201,6 +201,7 @@
         downloadLink.style.display = 'inline';
       })
     }
+    document.querySelector('#generate-pdf').addEventListener('click', convert);
     convert();
 
     var htmlBag = document.querySelector('#html');
