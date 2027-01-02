@@ -1181,7 +1181,7 @@ function htmlToPdfMake(htmlText, options) {
           borderColor = [ _this.parseColor(properties.left).color, _this.parseColor(properties.top).color, _this.parseColor(properties.right).color, _this.parseColor(properties.bottom).color ];
         }
         else if (b.key === 'border-width') {
-          properties = _this.topRightBottomLeftToObject(b.value);
+          properties = _this.topRightBottomLeftToObject(b.value, /\S+/g);
           border = [ !/^0[a-z%]*$/.test(properties.left), !/^0[a-z%]*$/.test(properties.top), !/^0[a-z%]*$/.test(properties.right), !/^0[a-z%]*$/.test(properties.bottom) ]; 
         }
       });
@@ -1207,14 +1207,15 @@ function htmlToPdfMake(htmlText, options) {
   //  - (top/bottom/left/right)
   //
   // to an object that gives {top, right, bottom, left}
-  this.topRightBottomLeftToObject = function(props) {
+  // By default the values are colors, use `valueRegex` to capture something else (e.g. widths)
+  this.topRightBottomLeftToObject = function(props, valueRegex) {
     // regexp to capture the colors (hex, rgb, rgba, hsl, hsla, color name)
     var colorRegex = /#[0-9a-fA-F]{3,6}|\b(?:rgba?|hsla?)\([^)]*\)|\b[a-zA-Z]+\b/g;
-    var colors = props.match(colorRegex) || [];
+    var values = props.match(valueRegex || colorRegex) || [];
 
-    var top=colors[0], right=colors[1], bottom=colors[2], left=colors[3];
+    var top=values[0], right=values[1], bottom=values[2], left=values[3];
 
-    switch (colors.length) {
+    switch (values.length) {
       case 1:
         right = bottom = left = top;
         break;
