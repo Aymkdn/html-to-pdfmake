@@ -1432,6 +1432,30 @@ test("unit tests", function(t) {
     t.finish();
   });
 
+  t.test("border-width",function(t) {
+    // pdfmake's order is [left, top, right, bottom]
+    [
+      ["border-width:0", [false,false,false,false]],
+      ["border-width:0px", [false,false,false,false]],
+      ["border-width:1px", [true,true,true,true]],
+      ["border-width:thin", [true,true,true,true]],
+      ["border-width:0 1px", [true,false,true,false]],
+      ["border-width:0 0 1px", [false,false,false,true]],
+      ["border-width:1px 0 0 0", [false,true,false,false]],
+      ["border-width:0 1px 0 0", [false,false,true,false]],
+      ["border-width:0 0 0 1px", [true,false,false,false]],
+      ["border:1px solid red;border-width:0 0 1px", [false,false,false,true]]
+    ].forEach(function(c) {
+      var ret = htmlToPdfMake(`<table><tr><td style="${c[0]}">cell</td></tr></table>`, {
+        window:window
+      });
+      if (debug) console.log(JSON.stringify(ret));
+      t.check(JSON.stringify(ret[0].table.body[0][0].border) === JSON.stringify(c[1]), c[0]);
+    });
+
+    t.finish();
+  });
+
   t.test("data-pdfmake cannot name files", function (t) {
     var conv = function (html, options) {
       return JSON.stringify(htmlToPdfMake(html, Object.assign({ window: window }, options)));
